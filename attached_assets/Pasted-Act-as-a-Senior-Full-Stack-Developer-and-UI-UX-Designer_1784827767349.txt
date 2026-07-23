@@ -1,0 +1,615 @@
+Act as a Senior Full Stack Developer and UI/UX Designer.
+
+Create a complete Full Stack ERP (Enterprise Resource Planning) Login Portal Website.
+
+Technology Stack:
+
+Frontend:
+- HTML5
+- CSS3
+- JavaScript (ES6)
+- React.js
+- React Router
+- Axios
+- Responsive Design
+- Bootstrap or Tailwind CSS
+- React Icons
+- Framer Motion for animations
+
+Backend:
+- JavaScript (Node.js)
+- Express.js
+- REST API
+
+Database & Authentication:
+- Firebase Authentication
+- Firebase Firestore Database
+- Firebase Storage (optional)
+
+Development Tools:
+- VS Code
+- Git
+- GitHub
+
+-------------------------------------------------------
+
+Website Theme
+
+Design a modern, premium, clean, professional ERP system.
+
+Theme Colors:
+- Primary: #2563EB
+- Secondary: #1E293B
+- Accent: #3B82F6
+- Success: #22C55E
+- Background: #F8FAFC
+- Cards: White
+- Text: #0F172A
+
+Use glassmorphism cards, smooth animations, rounded corners, hover effects, shadows, loading animations, responsive layouts, and modern typography.
+
+-------------------------------------------------------
+
+Pages
+
+1. Landing Page
+2. Login
+3. Register
+4. Forgot Password
+5. OTP Verification
+6. Dashboard
+7. User Profile
+8. Settings
+9. Change Password
+10. Notifications
+11. Help Center
+12. Contact
+13. About
+14. 404 Page
+
+-------------------------------------------------------
+
+Landing Page Sections
+
+Hero Section
+Features
+Services
+ERP Modules
+Why Choose Us
+Statistics
+Testimonials
+FAQ
+Footer
+
+-------------------------------------------------------
+
+ERP Modules
+
+Student Management
+
+Faculty Management
+
+Employee Management
+
+HR Management
+
+Attendance
+
+Leave Management
+
+Payroll
+
+Finance
+
+Accounts
+
+Fee Management
+
+Inventory
+
+Library
+
+Hostel
+
+Transport
+
+Examination
+
+Result Management
+
+Timetable
+
+Course Management
+
+Admission
+
+Placement Cell
+
+Reports
+
+Analytics Dashboard
+
+Notice Board
+
+Event Management
+
+Documents
+
+Support Ticket System
+
+-------------------------------------------------------
+
+Authentication
+
+Firebase Email Authentication
+
+Google Login
+
+GitHub Login
+
+Email Verification
+
+Forgot Password
+
+Reset Password
+
+Remember Me
+
+Logout
+
+Session Management
+
+Protected Routes
+
+Role-Based Authentication
+
+-------------------------------------------------------
+
+User Roles
+
+Admin
+
+Principal
+
+HOD
+
+Faculty
+
+Staff
+
+Student
+
+Accountant
+
+HR
+
+Parent
+
+Each role should have different dashboard access.
+
+-------------------------------------------------------
+
+Dashboard
+
+Sidebar Navigation
+
+Top Navbar
+
+User Profile
+
+Notifications
+
+Quick Actions
+
+Charts
+
+Recent Activity
+
+Statistics Cards
+
+Calendar
+
+Announcements
+
+Reports
+
+Dark Mode Toggle
+
+-------------------------------------------------------
+
+Admin Dashboard Features
+
+Manage Users
+
+Manage Departments
+
+Manage Courses
+
+Manage Subjects
+
+Manage Students
+
+Manage Faculty
+
+Manage Staff
+
+Manage Fees
+
+Manage Payroll
+
+Manage Attendance
+
+Manage Exams
+
+Manage Results
+
+Manage Timetable
+
+Reports
+
+Analytics
+
+System Settings
+
+-------------------------------------------------------
+
+Student Dashboard
+
+Profile
+
+Attendance
+
+Fees
+
+Results
+
+Assignments
+
+Timetable
+
+Notice Board
+
+Library
+
+Transport
+
+Downloads
+
+Certificates
+
+-------------------------------------------------------
+
+Faculty Dashboard
+
+Attendance
+
+Students
+
+Assignments
+
+Marks Entry
+
+Timetable
+
+Leave Request
+
+Salary
+
+Reports
+
+-------------------------------------------------------
+
+Profile
+
+Upload Profile Photo
+
+Edit Profile
+
+Change Password
+
+Phone
+
+Address
+
+Department
+
+Designation
+
+Qualification
+
+Experience
+
+-------------------------------------------------------
+
+Settings
+
+Theme
+
+Dark Mode
+
+Language
+
+Notifications
+
+Privacy
+
+Security
+
+Account Settings
+
+-------------------------------------------------------
+
+Firebase Collections
+
+users
+
+students
+
+faculty
+
+staff
+
+departments
+
+courses
+
+subjects
+
+attendance
+
+fees
+
+payments
+
+salary
+
+leave_requests
+
+results
+
+timetable
+
+events
+
+notifications
+
+documents
+
+support_tickets
+
+-------------------------------------------------------
+
+Validation
+
+React Hook Form
+
+Required Validation
+
+Email Validation
+
+Password Strength
+
+Confirm Password
+
+Phone Validation
+
+Error Messages
+
+-------------------------------------------------------
+
+Security
+
+JWT Authentication
+
+Firebase Security Rules
+
+Input Validation
+
+Rate Limiting
+
+Password Encryption
+
+Role-Based Access
+
+Protected APIs
+
+-------------------------------------------------------
+
+Frontend Requirements
+
+Responsive Design
+
+Reusable Components
+
+Functional Components
+
+React Hooks
+
+Context API
+
+React Router DOM
+
+Axios API Calls
+
+Lazy Loading
+
+Code Splitting
+
+Animations
+
+Loading Spinner
+
+Toast Notifications
+
+Form Validation
+
+Search
+
+Pagination
+
+Filter
+
+Sorting
+
+-------------------------------------------------------
+
+Backend Requirements
+
+REST APIs
+
+MVC Structure
+
+Authentication Middleware
+
+Error Handling
+
+Validation
+
+Controllers
+
+Routes
+
+Firebase Admin SDK
+
+Environment Variables
+
+Logging
+
+-------------------------------------------------------
+
+Folder Structure
+
+client/
+    public/
+    src/
+        assets/
+        components/
+        pages/
+        layouts/
+        hooks/
+        context/
+        services/
+        utils/
+        firebase/
+        styles/
+
+server/
+    config/
+    controllers/
+    middleware/
+    models/
+    routes/
+    services/
+    utils/
+
+-------------------------------------------------------
+
+API Endpoints
+
+POST /register
+
+POST /login
+
+POST /logout
+
+POST /forgot-password
+
+POST /reset-password
+
+GET /profile
+
+PUT /profile
+
+GET /users
+
+POST /users
+
+PUT /users/:id
+
+DELETE /users/:id
+
+GET /students
+
+GET /faculty
+
+GET /attendance
+
+POST /attendance
+
+GET /fees
+
+POST /fees
+
+GET /notifications
+
+-------------------------------------------------------
+
+Extra Features
+
+Dashboard Charts
+
+Recent Activities
+
+Search Users
+
+Export PDF
+
+Export Excel
+
+Print Reports
+
+Real-time Notifications
+
+Email Notifications
+
+Dark Mode
+
+Language Support
+
+Responsive Sidebar
+
+Breadcrumb Navigation
+
+Profile Dropdown
+
+Loading Skeleton
+
+404 Page
+
+Error Boundary
+
+-------------------------------------------------------
+
+Deliverables
+
+Generate:
+
+1. Complete React Frontend
+
+2. Complete Node.js + Express Backend
+
+3. Firebase Authentication Setup
+
+4. Firebase Firestore Integration
+
+5. Firebase Security Rules
+
+6. Responsive UI
+
+7. Clean Folder Structure
+
+8. Fully Commented Code
+
+9. README.md
+
+10. Environment (.env) Configuration
+
+11. Installation Guide
+
+12. Deployment Guide
+
+13. GitHub Ready Project
+
+14. Production-Ready Code
+
+Ensure the code is modular, scalable, secure, optimized, and follows industry best practices.
