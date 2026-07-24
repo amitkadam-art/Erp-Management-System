@@ -1,0 +1,27 @@
+kind = "web"
+previewPath = "/"
+title = "ERP Portal"
+version = "1.0.0"
+id = "artifacts/erp-portal"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 23724
+
+[services.development]
+run = "pnpm --filter @workspace/erp-portal run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/erp-portal", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/erp-portal/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23724"
+BASE_PATH = "/"

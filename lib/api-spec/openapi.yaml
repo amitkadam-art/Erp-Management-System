@@ -3,20 +3,43 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: ERP Portal API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: users
+    description: User management
+  - name: students
+    description: Student management
+  - name: faculty
+    description: Faculty management
+  - name: staff
+    description: Staff management
+  - name: departments
+    description: Department management
+  - name: courses
+    description: Course management
+  - name: attendance
+    description: Attendance management
+  - name: fees
+    description: Fee management
+  - name: notifications
+    description: Notifications
+  - name: leave
+    description: Leave request management
+  - name: results
+    description: Exam results management
+  - name: dashboard
+    description: Dashboard analytics
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +47,1661 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # ─── USERS ───────────────────────────────────────────────────────────────────
+  /users:
+    get:
+      operationId: listUsers
+      tags: [users]
+      summary: List all users
+      parameters:
+        - in: query
+          name: role
+          schema:
+            type: string
+          required: false
+        - in: query
+          name: search
+          schema:
+            type: string
+          required: false
+        - in: query
+          name: page
+          schema:
+            type: integer
+          required: false
+        - in: query
+          name: limit
+          schema:
+            type: integer
+          required: false
+      responses:
+        "200":
+          description: List of users
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserList"
+    post:
+      operationId: createUser
+      tags: [users]
+      summary: Create a user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserInput"
+      responses:
+        "201":
+          description: Created user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /users/{id}:
+    get:
+      operationId: getUser
+      tags: [users]
+      summary: Get a user by ID
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: User
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateUser
+      tags: [users]
+      summary: Update a user
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserUpdate"
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+    delete:
+      operationId: deleteUser
+      tags: [users]
+      summary: Delete a user
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /users/me:
+    get:
+      operationId: getMe
+      tags: [users]
+      summary: Get current user profile
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+    patch:
+      operationId: updateMe
+      tags: [users]
+      summary: Update current user profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserUpdate"
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  # ─── STUDENTS ────────────────────────────────────────────────────────────────
+  /students:
+    get:
+      operationId: listStudents
+      tags: [students]
+      summary: List students
+      parameters:
+        - in: query
+          name: departmentId
+          schema:
+            type: integer
+          required: false
+        - in: query
+          name: search
+          schema:
+            type: string
+          required: false
+        - in: query
+          name: page
+          schema:
+            type: integer
+          required: false
+        - in: query
+          name: limit
+          schema:
+            type: integer
+          required: false
+      responses:
+        "200":
+          description: List of students
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudentList"
+    post:
+      operationId: createStudent
+      tags: [students]
+      summary: Create a student
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StudentInput"
+      responses:
+        "201":
+          description: Created student
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Student"
+
+  /students/{id}:
+    get:
+      operationId: getStudent
+      tags: [students]
+      summary: Get student by ID
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Student
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Student"
+    patch:
+      operationId: updateStudent
+      tags: [students]
+      summary: Update student
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StudentUpdate"
+      responses:
+        "200":
+          description: Updated student
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Student"
+    delete:
+      operationId: deleteStudent
+      tags: [students]
+      summary: Delete student
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ─── FACULTY ─────────────────────────────────────────────────────────────────
+  /faculty:
+    get:
+      operationId: listFaculty
+      tags: [faculty]
+      summary: List faculty
+      parameters:
+        - in: query
+          name: departmentId
+          schema:
+            type: integer
+          required: false
+        - in: query
+          name: search
+          schema:
+            type: string
+          required: false
+        - in: query
+          name: page
+          schema:
+            type: integer
+          required: false
+        - in: query
+          name: limit
+          schema:
+            type: integer
+          required: false
+      responses:
+        "200":
+          description: List of faculty
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FacultyList"
+    post:
+      operationId: createFaculty
+      tags: [faculty]
+      summary: Create faculty member
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FacultyInput"
+      responses:
+        "201":
+          description: Created faculty
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FacultyMember"
+
+  /faculty/{id}:
+    get:
+      operationId: getFaculty
+      tags: [faculty]
+      summary: Get faculty by ID
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Faculty member
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FacultyMember"
+    patch:
+      operationId: updateFaculty
+      tags: [faculty]
+      summary: Update faculty member
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FacultyUpdate"
+      responses:
+        "200":
+          description: Updated faculty
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FacultyMember"
+    delete:
+      operationId: deleteFaculty
+      tags: [faculty]
+      summary: Delete faculty member
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ─── DEPARTMENTS ─────────────────────────────────────────────────────────────
+  /departments:
+    get:
+      operationId: listDepartments
+      tags: [departments]
+      summary: List departments
+      responses:
+        "200":
+          description: List of departments
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DepartmentList"
+    post:
+      operationId: createDepartment
+      tags: [departments]
+      summary: Create department
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DepartmentInput"
+      responses:
+        "201":
+          description: Created department
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Department"
+
+  /departments/{id}:
+    patch:
+      operationId: updateDepartment
+      tags: [departments]
+      summary: Update department
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DepartmentUpdate"
+      responses:
+        "200":
+          description: Updated department
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Department"
+    delete:
+      operationId: deleteDepartment
+      tags: [departments]
+      summary: Delete department
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ─── COURSES ─────────────────────────────────────────────────────────────────
+  /courses:
+    get:
+      operationId: listCourses
+      tags: [courses]
+      summary: List courses
+      parameters:
+        - in: query
+          name: departmentId
+          schema:
+            type: integer
+          required: false
+      responses:
+        "200":
+          description: List of courses
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CourseList"
+    post:
+      operationId: createCourse
+      tags: [courses]
+      summary: Create course
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CourseInput"
+      responses:
+        "201":
+          description: Created course
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Course"
+
+  /courses/{id}:
+    patch:
+      operationId: updateCourse
+      tags: [courses]
+      summary: Update course
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CourseUpdate"
+      responses:
+        "200":
+          description: Updated course
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Course"
+    delete:
+      operationId: deleteCourse
+      tags: [courses]
+      summary: Delete course
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ─── ATTENDANCE ───────────────────────────────────────────────────────────────
+  /attendance:
+    get:
+      operationId: listAttendance
+      tags: [attendance]
+      summary: List attendance records
+      parameters:
+        - in: query
+          name: studentId
+          schema:
+            type: integer
+          required: false
+        - in: query
+          name: facultyId
+          schema:
+            type: integer
+          required: false
+        - in: query
+          name: date
+          schema:
+            type: string
+          required: false
+        - in: query
+          name: month
+          schema:
+            type: string
+          required: false
+      responses:
+        "200":
+          description: List of attendance
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttendanceList"
+    post:
+      operationId: markAttendance
+      tags: [attendance]
+      summary: Mark attendance
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AttendanceInput"
+      responses:
+        "201":
+          description: Attendance marked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Attendance"
+
+  /attendance/summary:
+    get:
+      operationId: getAttendanceSummary
+      tags: [attendance]
+      summary: Get attendance summary stats
+      parameters:
+        - in: query
+          name: studentId
+          schema:
+            type: integer
+          required: false
+        - in: query
+          name: month
+          schema:
+            type: string
+          required: false
+      responses:
+        "200":
+          description: Attendance summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttendanceSummary"
+
+  # ─── FEES ─────────────────────────────────────────────────────────────────────
+  /fees:
+    get:
+      operationId: listFees
+      tags: [fees]
+      summary: List fee records
+      parameters:
+        - in: query
+          name: studentId
+          schema:
+            type: integer
+          required: false
+        - in: query
+          name: status
+          schema:
+            type: string
+          required: false
+      responses:
+        "200":
+          description: List of fees
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FeeList"
+    post:
+      operationId: createFee
+      tags: [fees]
+      summary: Create fee record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FeeInput"
+      responses:
+        "201":
+          description: Created fee
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Fee"
+
+  /fees/{id}/pay:
+    post:
+      operationId: payFee
+      tags: [fees]
+      summary: Mark fee as paid
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FeePayment"
+      responses:
+        "200":
+          description: Fee paid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Fee"
+
+  /fees/summary:
+    get:
+      operationId: getFeeSummary
+      tags: [fees]
+      summary: Get fee collection summary
+      responses:
+        "200":
+          description: Fee summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FeeSummary"
+
+  # ─── NOTIFICATIONS ────────────────────────────────────────────────────────────
+  /notifications:
+    get:
+      operationId: listNotifications
+      tags: [notifications]
+      summary: List notifications for current user
+      parameters:
+        - in: query
+          name: unreadOnly
+          schema:
+            type: boolean
+          required: false
+      responses:
+        "200":
+          description: List of notifications
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationList"
+    post:
+      operationId: createNotification
+      tags: [notifications]
+      summary: Create a notification (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NotificationInput"
+      responses:
+        "201":
+          description: Created notification
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Notification"
+
+  /notifications/{id}/read:
+    patch:
+      operationId: markNotificationRead
+      tags: [notifications]
+      summary: Mark notification as read
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Updated notification
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Notification"
+
+  /notifications/read-all:
+    patch:
+      operationId: markAllNotificationsRead
+      tags: [notifications]
+      summary: Mark all notifications as read
+      responses:
+        "200":
+          description: All marked read
+
+  # ─── LEAVE REQUESTS ──────────────────────────────────────────────────────────
+  /leave:
+    get:
+      operationId: listLeaveRequests
+      tags: [leave]
+      summary: List leave requests
+      parameters:
+        - in: query
+          name: userId
+          schema:
+            type: integer
+          required: false
+        - in: query
+          name: status
+          schema:
+            type: string
+          required: false
+      responses:
+        "200":
+          description: List of leave requests
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeaveRequestList"
+    post:
+      operationId: createLeaveRequest
+      tags: [leave]
+      summary: Submit a leave request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LeaveRequestInput"
+      responses:
+        "201":
+          description: Created leave request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeaveRequest"
+
+  /leave/{id}/approve:
+    patch:
+      operationId: approveLeaveRequest
+      tags: [leave]
+      summary: Approve a leave request
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Approved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeaveRequest"
+
+  /leave/{id}/reject:
+    patch:
+      operationId: rejectLeaveRequest
+      tags: [leave]
+      summary: Reject a leave request
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LeaveRejection"
+      responses:
+        "200":
+          description: Rejected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeaveRequest"
+
+  # ─── RESULTS ─────────────────────────────────────────────────────────────────
+  /results:
+    get:
+      operationId: listResults
+      tags: [results]
+      summary: List exam results
+      parameters:
+        - in: query
+          name: studentId
+          schema:
+            type: integer
+          required: false
+        - in: query
+          name: courseId
+          schema:
+            type: integer
+          required: false
+        - in: query
+          name: semester
+          schema:
+            type: string
+          required: false
+      responses:
+        "200":
+          description: List of results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultList"
+    post:
+      operationId: createResult
+      tags: [results]
+      summary: Enter exam result
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResultInput"
+      responses:
+        "201":
+          description: Created result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Result"
+
+  /results/{id}:
+    patch:
+      operationId: updateResult
+      tags: [results]
+      summary: Update exam result
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResultUpdate"
+      responses:
+        "200":
+          description: Updated result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Result"
+
+  # ─── DASHBOARD ────────────────────────────────────────────────────────────────
+  /dashboard/stats:
+    get:
+      operationId: getDashboardStats
+      tags: [dashboard]
+      summary: Get high-level dashboard statistics
+      responses:
+        "200":
+          description: Dashboard statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
+  /dashboard/activity:
+    get:
+      operationId: getRecentActivity
+      tags: [dashboard]
+      summary: Get recent activity feed
+      parameters:
+        - in: query
+          name: limit
+          schema:
+            type: integer
+          required: false
+      responses:
+        "200":
+          description: Recent activity
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActivityList"
+
+  /dashboard/attendance-trend:
+    get:
+      operationId: getAttendanceTrend
+      tags: [dashboard]
+      summary: Get monthly attendance trend data
+      responses:
+        "200":
+          description: Attendance trend
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttendanceTrendList"
+
+  /dashboard/fee-trend:
+    get:
+      operationId: getFeeTrend
+      tags: [dashboard]
+      summary: Get monthly fee collection trend
+      responses:
+        "200":
+          description: Fee trend
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FeeTrendList"
+
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
         status:
           type: string
-      required:
-        - status
 
+    # ─── USER SCHEMAS ──────────────────────────────────────────────────────────
+    User:
+      type: object
+      required: [id, clerkId, email, role, name, createdAt]
+      properties:
+        id:
+          type: integer
+        clerkId:
+          type: string
+        email:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+          enum: [admin, principal, hod, faculty, staff, student, accountant, hr, parent]
+        phone:
+          type: ["string", "null"]
+        address:
+          type: ["string", "null"]
+        departmentId:
+          type: ["integer", "null"]
+        designation:
+          type: ["string", "null"]
+        qualification:
+          type: ["string", "null"]
+        avatarUrl:
+          type: ["string", "null"]
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+
+    UserList:
+      type: object
+      required: [users, total]
+      properties:
+        users:
+          type: array
+          items:
+            $ref: "#/components/schemas/User"
+        total:
+          type: integer
+
+    UserInput:
+      type: object
+      required: [email, name, role]
+      properties:
+        email:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+          enum: [admin, principal, hod, faculty, staff, student, accountant, hr, parent]
+        phone:
+          type: string
+        address:
+          type: string
+        departmentId:
+          type: integer
+        designation:
+          type: string
+        qualification:
+          type: string
+
+    UserUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        phone:
+          type: string
+        address:
+          type: string
+        departmentId:
+          type: integer
+        designation:
+          type: string
+        qualification:
+          type: string
+        avatarUrl:
+          type: string
+        isActive:
+          type: boolean
+
+    # ─── STUDENT SCHEMAS ───────────────────────────────────────────────────────
+    Student:
+      type: object
+      required: [id, userId, rollNumber, departmentId, semester, createdAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        rollNumber:
+          type: string
+        departmentId:
+          type: integer
+        courseId:
+          type: ["integer", "null"]
+        semester:
+          type: integer
+        guardianName:
+          type: ["string", "null"]
+        guardianPhone:
+          type: ["string", "null"]
+        admissionDate:
+          type: string
+        createdAt:
+          type: string
+        user:
+          $ref: "#/components/schemas/User"
+        department:
+          $ref: "#/components/schemas/Department"
+
+    StudentList:
+      type: object
+      required: [students, total]
+      properties:
+        students:
+          type: array
+          items:
+            $ref: "#/components/schemas/Student"
+        total:
+          type: integer
+
+    StudentInput:
+      type: object
+      required: [userId, rollNumber, departmentId, semester, admissionDate]
+      properties:
+        userId:
+          type: integer
+        rollNumber:
+          type: string
+        departmentId:
+          type: integer
+        courseId:
+          type: integer
+        semester:
+          type: integer
+        guardianName:
+          type: string
+        guardianPhone:
+          type: string
+        admissionDate:
+          type: string
+
+    StudentUpdate:
+      type: object
+      properties:
+        rollNumber:
+          type: string
+        departmentId:
+          type: integer
+        courseId:
+          type: integer
+        semester:
+          type: integer
+        guardianName:
+          type: string
+        guardianPhone:
+          type: string
+
+    # ─── FACULTY SCHEMAS ───────────────────────────────────────────────────────
+    FacultyMember:
+      type: object
+      required: [id, userId, departmentId, employeeId, joiningDate, createdAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        employeeId:
+          type: string
+        departmentId:
+          type: integer
+        specialization:
+          type: ["string", "null"]
+        experience:
+          type: ["integer", "null"]
+        joiningDate:
+          type: string
+        salary:
+          type: ["number", "null"]
+        createdAt:
+          type: string
+        user:
+          $ref: "#/components/schemas/User"
+        department:
+          $ref: "#/components/schemas/Department"
+
+    FacultyList:
+      type: object
+      required: [faculty, total]
+      properties:
+        faculty:
+          type: array
+          items:
+            $ref: "#/components/schemas/FacultyMember"
+        total:
+          type: integer
+
+    FacultyInput:
+      type: object
+      required: [userId, departmentId, employeeId, joiningDate]
+      properties:
+        userId:
+          type: integer
+        employeeId:
+          type: string
+        departmentId:
+          type: integer
+        specialization:
+          type: string
+        experience:
+          type: integer
+        joiningDate:
+          type: string
+        salary:
+          type: number
+
+    FacultyUpdate:
+      type: object
+      properties:
+        departmentId:
+          type: integer
+        specialization:
+          type: string
+        experience:
+          type: integer
+        salary:
+          type: number
+
+    # ─── DEPARTMENT SCHEMAS ────────────────────────────────────────────────────
+    Department:
+      type: object
+      required: [id, name, code, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        code:
+          type: string
+        headId:
+          type: ["integer", "null"]
+        description:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    DepartmentList:
+      type: array
+      items:
+        $ref: "#/components/schemas/Department"
+
+    DepartmentInput:
+      type: object
+      required: [name, code]
+      properties:
+        name:
+          type: string
+        code:
+          type: string
+        headId:
+          type: integer
+        description:
+          type: string
+
+    DepartmentUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        code:
+          type: string
+        headId:
+          type: integer
+        description:
+          type: string
+
+    # ─── COURSE SCHEMAS ────────────────────────────────────────────────────────
+    Course:
+      type: object
+      required: [id, name, code, departmentId, duration, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        code:
+          type: string
+        departmentId:
+          type: integer
+        duration:
+          type: integer
+        description:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    CourseList:
+      type: array
+      items:
+        $ref: "#/components/schemas/Course"
+
+    CourseInput:
+      type: object
+      required: [name, code, departmentId, duration]
+      properties:
+        name:
+          type: string
+        code:
+          type: string
+        departmentId:
+          type: integer
+        duration:
+          type: integer
+        description:
+          type: string
+
+    CourseUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        duration:
+          type: integer
+
+    # ─── ATTENDANCE SCHEMAS ────────────────────────────────────────────────────
+    Attendance:
+      type: object
+      required: [id, date, status, createdAt]
+      properties:
+        id:
+          type: integer
+        studentId:
+          type: ["integer", "null"]
+        facultyId:
+          type: ["integer", "null"]
+        date:
+          type: string
+        status:
+          type: string
+          enum: [present, absent, late, excused]
+        note:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    AttendanceList:
+      type: array
+      items:
+        $ref: "#/components/schemas/Attendance"
+
+    AttendanceInput:
+      type: object
+      required: [date, status]
+      properties:
+        studentId:
+          type: integer
+        facultyId:
+          type: integer
+        date:
+          type: string
+        status:
+          type: string
+          enum: [present, absent, late, excused]
+        note:
+          type: string
+
+    AttendanceSummary:
+      type: object
+      required: [totalDays, present, absent, late, excused, percentage]
+      properties:
+        totalDays:
+          type: integer
+        present:
+          type: integer
+        absent:
+          type: integer
+        late:
+          type: integer
+        excused:
+          type: integer
+        percentage:
+          type: number
+
+    # ─── FEE SCHEMAS ──────────────────────────────────────────────────────────
+    Fee:
+      type: object
+      required: [id, studentId, amount, dueDate, status, feeType, createdAt]
+      properties:
+        id:
+          type: integer
+        studentId:
+          type: integer
+        amount:
+          type: number
+        paidAmount:
+          type: ["number", "null"]
+        dueDate:
+          type: string
+        paidDate:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [pending, paid, overdue, partial]
+        feeType:
+          type: string
+          enum: [tuition, hostel, transport, library, exam, other]
+        description:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    FeeList:
+      type: object
+      required: [fees, total]
+      properties:
+        fees:
+          type: array
+          items:
+            $ref: "#/components/schemas/Fee"
+        total:
+          type: integer
+
+    FeeInput:
+      type: object
+      required: [studentId, amount, dueDate, feeType]
+      properties:
+        studentId:
+          type: integer
+        amount:
+          type: number
+        dueDate:
+          type: string
+        feeType:
+          type: string
+          enum: [tuition, hostel, transport, library, exam, other]
+        description:
+          type: string
+
+    FeePayment:
+      type: object
+      required: [paidAmount]
+      properties:
+        paidAmount:
+          type: number
+
+    FeeSummary:
+      type: object
+      required: [totalBilled, totalCollected, totalPending, totalOverdue]
+      properties:
+        totalBilled:
+          type: number
+        totalCollected:
+          type: number
+        totalPending:
+          type: number
+        totalOverdue:
+          type: number
+
+    # ─── NOTIFICATION SCHEMAS ──────────────────────────────────────────────────
+    Notification:
+      type: object
+      required: [id, title, message, type, isRead, createdAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: ["integer", "null"]
+        title:
+          type: string
+        message:
+          type: string
+        type:
+          type: string
+          enum: [info, warning, success, error, announcement]
+        isRead:
+          type: boolean
+        link:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    NotificationList:
+      type: object
+      required: [notifications, unreadCount]
+      properties:
+        notifications:
+          type: array
+          items:
+            $ref: "#/components/schemas/Notification"
+        unreadCount:
+          type: integer
+
+    NotificationInput:
+      type: object
+      required: [title, message, type]
+      properties:
+        userId:
+          type: integer
+        title:
+          type: string
+        message:
+          type: string
+        type:
+          type: string
+          enum: [info, warning, success, error, announcement]
+        link:
+          type: string
+
+    # ─── LEAVE SCHEMAS ─────────────────────────────────────────────────────────
+    LeaveRequest:
+      type: object
+      required: [id, userId, leaveType, startDate, endDate, status, reason, createdAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        leaveType:
+          type: string
+          enum: [sick, casual, earned, maternity, other]
+        startDate:
+          type: string
+        endDate:
+          type: string
+        reason:
+          type: string
+        status:
+          type: string
+          enum: [pending, approved, rejected]
+        rejectionReason:
+          type: ["string", "null"]
+        approvedBy:
+          type: ["integer", "null"]
+        createdAt:
+          type: string
+
+    LeaveRequestList:
+      type: array
+      items:
+        $ref: "#/components/schemas/LeaveRequest"
+
+    LeaveRequestInput:
+      type: object
+      required: [leaveType, startDate, endDate, reason]
+      properties:
+        leaveType:
+          type: string
+          enum: [sick, casual, earned, maternity, other]
+        startDate:
+          type: string
+        endDate:
+          type: string
+        reason:
+          type: string
+
+    LeaveRejection:
+      type: object
+      required: [rejectionReason]
+      properties:
+        rejectionReason:
+          type: string
+
+    # ─── RESULT SCHEMAS ────────────────────────────────────────────────────────
+    Result:
+      type: object
+      required: [id, studentId, courseId, semester, marksObtained, totalMarks, grade, createdAt]
+      properties:
+        id:
+          type: integer
+        studentId:
+          type: integer
+        courseId:
+          type: integer
+        semester:
+          type: integer
+        subject:
+          type: string
+        marksObtained:
+          type: number
+        totalMarks:
+          type: number
+        grade:
+          type: string
+        remarks:
+          type: ["string", "null"]
+        examDate:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    ResultList:
+      type: array
+      items:
+        $ref: "#/components/schemas/Result"
+
+    ResultInput:
+      type: object
+      required: [studentId, courseId, semester, subject, marksObtained, totalMarks, grade]
+      properties:
+        studentId:
+          type: integer
+        courseId:
+          type: integer
+        semester:
+          type: integer
+        subject:
+          type: string
+        marksObtained:
+          type: number
+        totalMarks:
+          type: number
+        grade:
+          type: string
+        remarks:
+          type: string
+        examDate:
+          type: string
+
+    ResultUpdate:
+      type: object
+      properties:
+        marksObtained:
+          type: number
+        grade:
+          type: string
+        remarks:
+          type: string
+
+    # ─── DASHBOARD SCHEMAS ─────────────────────────────────────────────────────
+    DashboardStats:
+      type: object
+      required: [totalStudents, totalFaculty, totalStaff, totalDepartments, totalCourses, activeLeaveRequests, pendingFees, todayAttendanceRate]
+      properties:
+        totalStudents:
+          type: integer
+        totalFaculty:
+          type: integer
+        totalStaff:
+          type: integer
+        totalDepartments:
+          type: integer
+        totalCourses:
+          type: integer
+        activeLeaveRequests:
+          type: integer
+        pendingFees:
+          type: number
+        todayAttendanceRate:
+          type: number
+        unreadNotifications:
+          type: integer
+
+    Activity:
+      type: object
+      required: [id, type, description, createdAt]
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+        description:
+          type: string
+        actor:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    ActivityList:
+      type: array
+      items:
+        $ref: "#/components/schemas/Activity"
+
+    AttendanceTrend:
+      type: object
+      required: [month, present, absent, total]
+      properties:
+        month:
+          type: string
+        present:
+          type: integer
+        absent:
+          type: integer
+        total:
+          type: integer
+
+    AttendanceTrendList:
+      type: array
+      items:
+        $ref: "#/components/schemas/AttendanceTrend"
+
+    FeeTrend:
+      type: object
+      required: [month, collected, pending]
+      properties:
+        month:
+          type: string
+        collected:
+          type: number
+        pending:
+          type: number
+
+    FeeTrendList:
+      type: array
+      items:
+        $ref: "#/components/schemas/FeeTrend"
