@@ -1,20 +1,28 @@
+import { useEffect, useState } from "react";
 import { Bell, Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { useListNotifications, getListNotificationsQueryKey } from "@workspace/api-client-react";
 import { Link } from "wouter";
+import { useAuth } from "@/lib/auth-context";
+import { getNotifications } from "@/lib/firestore";
 
 interface AppHeaderProps {
   onMenuClick: () => void;
 }
 
 export function AppHeader({ onMenuClick }: AppHeaderProps) {
-  const { data: notificationData } = useListNotifications(
-    { unreadOnly: true },
-    { query: { queryKey: getListNotificationsQueryKey({ unreadOnly: true }) } }
-  );
+  const { user } = useAuth();
+  const [unreadCount, setUnreadCount] = useState(0);
 
-  const unreadCount = notificationData?.unreadCount || 0;
+  useEffect(() => {
+    if (!user?.uid) return;
+    getNotifications(user.uid)
+      .then((items) => {
+        const unread = items.filter((n: any) => !n.isRead).length;
+        setUnreadCount(unread);
+      })
+      .catch(() => setUnreadCount(0));
+  }, [user?.uid]);
 
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 px-6">

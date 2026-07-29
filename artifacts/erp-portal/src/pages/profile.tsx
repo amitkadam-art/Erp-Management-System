@@ -1,234 +1,120 @@
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { useGetMe, getGetMeQueryKey, useUpdateMe } from "@workspace/api-client-react";
-import { useQueryClient } from "@tanstack/react-query";
+import { updateUserProfile } from "@/lib/firestore";
+import { useAuth } from "@/lib/auth-context";
 import { ProtectedLayout } from "@/components/protected-layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { User, Mail, Phone, MapPin, Briefcase, GraduationCap } from "lucide-react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
+import { User, Mail, Phone, MapPin, Briefcase } from "lucide-react";
 import { toast } from "sonner";
 
-const profileSchema = z.object({
-  name: z.string().min(1, "Name is required"),
-  phone: z.string().optional(),
-  address: z.string().optional(),
-  designation: z.string().optional(),
-  qualification: z.string().optional(),
-});
-
-type ProfileFormData = z.infer<typeof profileSchema>;
-
 export default function Profile() {
-  const queryClient = useQueryClient();
-  const { data: user, isLoading } = useGetMe({ query: { queryKey: getGetMeQueryKey() } });
-
-  const updateMutation = useUpdateMe({
-    mutation: {
-      onSuccess: () => {
-        toast.success("Profile updated successfully");
-        queryClient.invalidateQueries({ queryKey: getGetMeQueryKey() });
-      },
-      onError: () => {
-        toast.error("Failed to update profile");
-      },
-    },
+  const { user } = useAuth();
+  const [form, setForm] = useState({
+    name: "",
+    phone: "",
+    address: "",
+    designation: "",
   });
 
-  const form = useForm<ProfileFormData>({
-    resolver: zodResolver(profileSchema),
-    values: {
-      name: user?.name || "",
-      phone: user?.phone || "",
-      address: user?.address || "",
-      designation: user?.designation || "",
-      qualification: user?.qualification || "",
-    },
-  });
+  useEffect(() => {
+    if (user) {
+      setForm({
+        name: user.name || user.displayName || "",
+        phone: user.phone || "",
+        address: user.address || "",
+        designation: user.designation || "",
+      });
+    }
+  }, [user]);
 
-  const onSubmit = (data: ProfileFormData) => {
-    updateMutation.mutate({ data });
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user?.uid) return;
+    try {
+      await updateUserProfile(user.uid, form);
+      toast.success("Profile updated successfully");
+    } catch {
+      toast.error("Failed to update profile");
+    }
   };
 
-  const initials = user?.name
-    ?.split(" ")
-    .map((n) => n[0])
-    .join("")
-    .toUpperCase() || "U";
+  const displayName = user?.name || user?.displayName || user?.email || "User";
+  const initials = displayName.slice(0, 2).toUpperCase();
 
   return (
     <ProtectedLayout>
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="space-y-6"
-      >
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-6 max-w-4xl mx-auto">
         <div>
-          <h1 className="text-3xl font-bold">Profile</h1>
+          <h1 className="text-3xl font-bold">User Profile</h1>
           <p className="text-muted-foreground">Manage your personal information</p>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-3">
-          <Card className="lg:col-span-1">
-            <CardHeader>
-              <CardTitle>Profile Picture</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col items-center gap-4">
-              {isLoading ? (
-                <Skeleton className="h-32 w-32 rounded-full" />
-              ) : (
-                <Avatar className="h-32 w-32">
-                  <AvatarImage src={user?.avatarUrl || undefined} />
-                  <AvatarFallback className="bg-primary text-4xl text-primary-foreground">
-                    {initials}
-                  </AvatarFallback>
-                </Avatar>
-              )}
-              <div className="text-center">
-                <h3 className="text-xl font-semibold">{user?.name || "Loading..."}</h3>
-                <Badge variant="secondary" className="mt-2">
-                  {user?.role || "User"}
-                </Badge>
+        {/* Profile Card */}
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-4">
+              <Avatar className="h-16 w-16">
+                <AvatarFallback className="bg-primary text-primary-foreground text-xl font-bold">
+                  {initials}
+                </AvatarFallback>
+              </Avatar>
+              <div>
+                <CardTitle className="text-2xl">{displayName}</CardTitle>
+                <div className="flex items-center gap-2 mt-1">
+                  <Badge variant="secondary" className="capitalize">
+                    {user?.role || "User"}
+                  </Badge>
+                  <span className="text-sm text-muted-foreground">{user?.email}</span>
+                </div>
               </div>
-            </CardContent>
-          </Card>
-
-          <Card className="lg:col-span-2">
-            <CardHeader>
-              <CardTitle>Personal Information</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {isLoading ? (
-                <div className="space-y-4">
-                  {Array.from({ length: 6 }).map((_, i) => (
-                    <Skeleton key={i} className="h-10 w-full" />
-                  ))}
+            </div>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleSave} className="space-y-4 pt-4">
+              <div className="grid gap-4 md:grid-cols-2">
+                <div>
+                  <label className="text-sm font-medium flex items-center gap-1.5 mb-1">
+                    <User className="h-4 w-4 text-muted-foreground" /> Full Name
+                  </label>
+                  <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
                 </div>
-              ) : (
-                <div className="space-y-6">
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div className="flex items-center gap-3 rounded-lg border p-3">
-                      <Mail className="h-5 w-5 text-muted-foreground" />
-                      <div>
-                        <p className="text-xs text-muted-foreground">Email</p>
-                        <p className="text-sm font-medium">{user?.email}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3 rounded-lg border p-3">
-                      <Phone className="h-5 w-5 text-muted-foreground" />
-                      <div>
-                        <p className="text-xs text-muted-foreground">Phone</p>
-                        <p className="text-sm font-medium">{user?.phone || "Not provided"}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3 rounded-lg border p-3">
-                      <Briefcase className="h-5 w-5 text-muted-foreground" />
-                      <div>
-                        <p className="text-xs text-muted-foreground">Designation</p>
-                        <p className="text-sm font-medium">{user?.designation || "Not provided"}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3 rounded-lg border p-3">
-                      <GraduationCap className="h-5 w-5 text-muted-foreground" />
-                      <div>
-                        <p className="text-xs text-muted-foreground">Qualification</p>
-                        <p className="text-sm font-medium">{user?.qualification || "Not provided"}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-start gap-3 rounded-lg border p-3 sm:col-span-2">
-                      <MapPin className="h-5 w-5 shrink-0 text-muted-foreground" />
-                      <div>
-                        <p className="text-xs text-muted-foreground">Address</p>
-                        <p className="text-sm font-medium">{user?.address || "Not provided"}</p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <Form {...form}>
-                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                      <FormField
-                        control={form.control}
-                        name="name"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Name</FormLabel>
-                            <FormControl>
-                              <Input {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      <div className="grid gap-4 sm:grid-cols-2">
-                        <FormField
-                          control={form.control}
-                          name="phone"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Phone</FormLabel>
-                              <FormControl>
-                                <Input {...field} />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        <FormField
-                          control={form.control}
-                          name="designation"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Designation</FormLabel>
-                              <FormControl>
-                                <Input {...field} />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                      </div>
-                      <FormField
-                        control={form.control}
-                        name="qualification"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Qualification</FormLabel>
-                            <FormControl>
-                              <Input {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      <FormField
-                        control={form.control}
-                        name="address"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Address</FormLabel>
-                            <FormControl>
-                              <Input {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      <Button type="submit" disabled={updateMutation.isPending}>
-                        {updateMutation.isPending ? "Updating..." : "Update Profile"}
-                      </Button>
-                    </form>
-                  </Form>
+                <div>
+                  <label className="text-sm font-medium flex items-center gap-1.5 mb-1">
+                    <Mail className="h-4 w-4 text-muted-foreground" /> Email (Read-only)
+                  </label>
+                  <Input value={user?.email || ""} disabled className="bg-muted" />
                 </div>
-              )}
-            </CardContent>
-          </Card>
-        </div>
+                <div>
+                  <label className="text-sm font-medium flex items-center gap-1.5 mb-1">
+                    <Phone className="h-4 w-4 text-muted-foreground" /> Phone Number
+                  </label>
+                  <Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="+1 (555) 000-0000" />
+                </div>
+                <div>
+                  <label className="text-sm font-medium flex items-center gap-1.5 mb-1">
+                    <Briefcase className="h-4 w-4 text-muted-foreground" /> Designation
+                  </label>
+                  <Input value={form.designation} onChange={(e) => setForm({ ...form, designation: e.target.value })} placeholder="Professor / Administrator" />
+                </div>
+              </div>
+
+              <div>
+                <label className="text-sm font-medium flex items-center gap-1.5 mb-1">
+                  <MapPin className="h-4 w-4 text-muted-foreground" /> Address
+                </label>
+                <Input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder="123 Campus Way, Education City" />
+              </div>
+
+              <div className="pt-2">
+                <Button type="submit">Save Changes</Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
       </motion.div>
     </ProtectedLayout>
   );

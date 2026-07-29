@@ -135,8 +135,37 @@ export default function Settings() {
                 <p className="text-sm text-muted-foreground">
                   Update your password to keep your account secure
                 </p>
-                <Button variant="outline" onClick={() => toast.info("Password change via Clerk not implemented in this demo")}>
+                <Button variant="outline" onClick={() => toast.info("Password reset email can be requested at login.")}>
                   Change Password
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Database Management</CardTitle>
+              <CardDescription>Populate initial sample records in Cloud Firestore</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label>Seed Demo Data</Label>
+                <p className="text-sm text-muted-foreground">
+                  Populate sample departments, courses, students, fees, and attendance into Firestore.
+                </p>
+                <Button
+                  variant="secondary"
+                  onClick={async () => {
+                    try {
+                      const { seedInitialFirestoreData } = await import("@/lib/seed-firestore");
+                      await seedInitialFirestoreData();
+                      toast.success("Sample data seeded successfully into Firestore!");
+                    } catch (err: any) {
+                      toast.error("Seeding failed. Make sure your Firebase config is set in .env.");
+                    }
+                  }}
+                >
+                  Seed Sample Data
                 </Button>
               </div>
             </CardContent>

@@ -1,147 +1,151 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { useListCourses, useListDepartments, useCreateCourse, useDeleteCourse, getListCoursesQueryKey } from "@workspace/api-client-react";
-import { useQueryClient } from "@tanstack/react-query";
+import { getCourses, addCourse, deleteCourse, getDepartments } from "@/lib/firestore";
+import { useAuth } from "@/lib/auth-context";
 import { ProtectedLayout } from "@/components/protected-layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { BookOpen, Plus, Trash2, Clock } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
+import { BookOpen, Plus, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 
 export default function Courses() {
+  const { isAdmin } = useAuth();
+  const [courses, setCourses] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [open, setOpen] = useState(false);
-  const [deptFilter, setDeptFilter] = useState("all");
   const [form, setForm] = useState({ name: "", code: "", departmentId: "", duration: "4", description: "" });
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
 
-  const { data: coursesData, isLoading } = useListCourses({ departmentId: deptFilter !== "all" ? Number(deptFilter) : undefined });
-  const { data: deptsData } = useListDepartments();
-  const createCourse = useCreateCourse();
-  const deleteCourse = useDeleteCourse();
-
-  const courses = (coursesData as any[]) ?? [];
-  const depts = (deptsData as any[]) ?? [];
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const loadData = async () => {
+    setIsLoading(true);
     try {
-      await createCourse.mutateAsync({ data: { ...form, departmentId: Number(form.departmentId), duration: Number(form.duration) } });
-      await queryClient.invalidateQueries({ queryKey: getListCoursesQueryKey({}) });
-      toast({ title: "Course created", description: `${form.name} added successfully.` });
-      setOpen(false);
-      setForm({ name: "", code: "", departmentId: "", duration: "4", description: "" });
+      const list = await getCourses();
+      setCourses(list);
     } catch {
-      toast({ title: "Error", description: "Failed to create course.", variant: "destructive" });
+      setCourses([]);
+    } finally {
+      setIsLoading(false);
     }
   };
 
-  const handleDelete = async (id: number) => {
-    if (!confirm("Delete this course?")) return;
-    await deleteCourse.mutateAsync({ id });
-    await queryClient.invalidateQueries({ queryKey: getListCoursesQueryKey({}) });
-    toast({ title: "Deleted", description: "Course removed." });
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await addCourse(form);
+      toast.success("Course added");
+      setOpen(false);
+      setForm({ name: "", code: "", departmentId: "", duration: "4", description: "" });
+      loadData();
+    } catch {
+      toast.error("Failed to add course");
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!confirm("Are you sure?")) return;
+    try {
+      await deleteCourse(id);
+      toast.success("Course deleted");
+      loadData();
+    } catch {
+      toast.error("Failed to delete course");
+    }
   };
 
   return (
     <ProtectedLayout>
-      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-3xl font-bold">Courses</h1>
-            <p className="text-muted-foreground">Manage academic courses and programmes</p>
+            <p className="text-muted-foreground">
+              {isAdmin ? "Manage academic curriculum and courses" : "View academic curriculum and courses"}
+            </p>
           </div>
-          <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild>
-              <Button><Plus className="mr-2 h-4 w-4" />Add Course</Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader><DialogTitle>New Course</DialogTitle></DialogHeader>
-              <form onSubmit={handleSubmit} className="space-y-4 pt-2">
-                <div className="space-y-1">
-                  <Label>Course Name</Label>
-                  <Input required placeholder="B.Tech Computer Science" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1">
-                    <Label>Code</Label>
-                    <Input required placeholder="BTCS" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} />
-                  </div>
-                  <div className="space-y-1">
-                    <Label>Duration (years)</Label>
-                    <Input type="number" min={1} max={6} required value={form.duration} onChange={(e) => setForm({ ...form, duration: e.target.value })} />
-                  </div>
-                </div>
-                <div className="space-y-1">
-                  <Label>Department</Label>
-                  <Select required value={form.departmentId} onValueChange={(v) => setForm({ ...form, departmentId: v })}>
-                    <SelectTrigger><SelectValue placeholder="Select department" /></SelectTrigger>
-                    <SelectContent>
-                      {depts.map((d: any) => <SelectItem key={d.id} value={String(d.id)}>{d.name}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-1">
-                  <Label>Description</Label>
-                  <Input placeholder="Brief description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
-                </div>
-                <div className="flex justify-end gap-2">
-                  <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-                  <Button type="submit" disabled={createCourse.isPending}>Create</Button>
-                </div>
-              </form>
-            </DialogContent>
-          </Dialog>
+          {isAdmin && (
+            <Button onClick={() => setOpen(true)}>
+              <Plus className="mr-2 h-4 w-4" />
+              Add Course
+            </Button>
+          )}
         </div>
 
-        {/* Filter */}
-        <Select value={deptFilter} onValueChange={setDeptFilter}>
-          <SelectTrigger className="w-56"><SelectValue placeholder="All Departments" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Departments</SelectItem>
-            {depts.map((d: any) => <SelectItem key={d.id} value={String(d.id)}>{d.name}</SelectItem>)}
-          </SelectContent>
-        </Select>
-
-        {/* Cards */}
         {isLoading ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 6 }).map((_, i) => (
-              <Card key={i}><CardContent className="pt-6"><Skeleton className="h-24 w-full" /></CardContent></Card>
+              <Skeleton key={i} className="h-40" />
             ))}
           </div>
         ) : courses.length > 0 ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {courses.map((c: any) => (
-              <motion.div key={c.id} initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}>
-                <Card className="group hover:shadow-md transition-shadow">
-                  <CardHeader className="pb-2">
-                    <div className="flex items-start justify-between">
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {courses.map((course) => (
+              <Card key={course.id} className="h-full">
+                <CardHeader>
+                  <div className="flex items-start justify-between">
+                    <div className="flex items-center gap-3">
                       <div className="rounded-lg bg-primary/10 p-2">
-                        <BookOpen className="h-5 w-5 text-primary" />
+                        <BookOpen className="h-6 w-6 text-primary" />
                       </div>
-                      <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover:opacity-100 text-destructive" onClick={() => handleDelete(c.id)}>
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
+                      <div>
+                        <CardTitle className="text-lg">{course.name}</CardTitle>
+                        <p className="text-xs text-muted-foreground">{course.code}</p>
+                      </div>
                     </div>
-                    <CardTitle className="text-base mt-2">{c.name}</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-2 text-sm text-muted-foreground">
-                    <div className="flex items-center gap-1.5 font-mono text-xs bg-muted rounded px-2 py-0.5 w-fit">{c.code}</div>
-                    <div className="flex items-center gap-1.5"><Clock className="h-3.5 w-3.5" />{c.duration} year{c.duration > 1 ? "s" : ""}</div>
-                    {c.description && <p className="text-xs line-clamp-2">{c.description}</p>}
-                  </CardContent>
-                </Card>
-              </motion.div>
+                    {isAdmin && (
+                      <Button variant="ghost" size="icon" onClick={() => handleDelete(course.id)}>
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
+                    )}
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm text-muted-foreground">{course.description || "No description available"}</p>
+                  <p className="mt-2 text-xs font-medium text-primary">Duration: {course.duration || "4"} Semesters</p>
+                </CardContent>
+              </Card>
             ))}
           </div>
         ) : (
-          <Card><CardContent className="py-12 text-center text-muted-foreground">No courses found. Add one to get started.</CardContent></Card>
+          <Card>
+            <CardContent className="py-12 text-center text-muted-foreground">
+              No courses available.
+            </CardContent>
+          </Card>
+        )}
+
+        {isAdmin && (
+          <Dialog open={open} onOpenChange={setOpen}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Add New Course</DialogTitle>
+              </DialogHeader>
+              <form onSubmit={handleCreate} className="space-y-4 py-2">
+                <div>
+                  <label className="text-sm font-medium">Course Name</label>
+                  <Input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Data Structures & Algorithms" />
+                </div>
+                <div>
+                  <label className="text-sm font-medium">Course Code</label>
+                  <Input required value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} placeholder="CS201" />
+                </div>
+                <div>
+                  <label className="text-sm font-medium">Duration (Semesters)</label>
+                  <Input required type="number" value={form.duration} onChange={(e) => setForm({ ...form, duration: e.target.value })} placeholder="4" />
+                </div>
+                <div>
+                  <label className="text-sm font-medium">Description</label>
+                  <Input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Core course covering fundamental data structures..." />
+                </div>
+                <Button type="submit" className="w-full">Create Course</Button>
+              </form>
+            </DialogContent>
+          </Dialog>
         )}
       </motion.div>
     </ProtectedLayout>

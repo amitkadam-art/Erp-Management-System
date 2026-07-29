@@ -1,5 +1,5 @@
-import { Show } from "@clerk/react";
 import { Redirect, Link } from "wouter";
+import { useAuth } from "@/lib/auth-context";
 import { motion } from "framer-motion";
 import {
   GraduationCap,
@@ -25,7 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import heroImagePath from "@assets/generated_images/erp-hero.jpg";
 
-const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
+const basePath = import.meta.env.BASE_URL ? import.meta.env.BASE_URL.replace(/\/$/, "") : "";
 
 const modules = [
   { name: "Student Management", icon: GraduationCap, desc: "Complete student lifecycle" },
@@ -113,36 +113,37 @@ const faqs = [
 ];
 
 export default function Landing() {
+  const { user } = useAuth();
+
+  if (user) {
+    return <Redirect to="/dashboard" />;
+  }
+
   return (
-    <>
-      <Show when="signed-in">
-        <Redirect to="/dashboard" />
-      </Show>
-      <Show when="signed-out">
-        <div className="min-h-screen bg-background">
-          {/* Header */}
-          <header className="sticky top-0 z-50 w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-            <div className="container flex h-16 items-center justify-between">
-              <div className="flex items-center gap-2">
-                <img src={`${basePath}/logo.svg`} alt="EduERP" className="h-8 w-8" />
-                <span className="text-xl font-bold">EduERP</span>
-              </div>
-              <nav className="hidden items-center gap-6 md:flex">
-                <a href="#features" className="text-sm font-medium hover:text-primary">Features</a>
-                <a href="#modules" className="text-sm font-medium hover:text-primary">Modules</a>
-                <a href="#testimonials" className="text-sm font-medium hover:text-primary">Testimonials</a>
-                <a href="#faq" className="text-sm font-medium hover:text-primary">FAQ</a>
-              </nav>
-              <div className="flex items-center gap-3">
-                <Link href="/sign-in">
-                  <Button variant="ghost">Sign In</Button>
-                </Link>
-                <Link href="/sign-up">
-                  <Button>Get Started</Button>
-                </Link>
-              </div>
-            </div>
-          </header>
+    <div className="min-h-screen bg-background">
+      {/* Header */}
+      <header className="sticky top-0 z-50 w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+        <div className="container flex h-16 items-center justify-between">
+          <div className="flex items-center gap-2">
+            <img src={`${basePath}/logo.svg`} alt="EduERP" className="h-8 w-8" />
+            <span className="text-xl font-bold">EduERP</span>
+          </div>
+          <nav className="hidden items-center gap-6 md:flex">
+            <a href="#features" className="text-sm font-medium hover:text-primary">Features</a>
+            <a href="#modules" className="text-sm font-medium hover:text-primary">Modules</a>
+            <a href="#testimonials" className="text-sm font-medium hover:text-primary">Testimonials</a>
+            <a href="#faq" className="text-sm font-medium hover:text-primary">FAQ</a>
+          </nav>
+          <div className="flex items-center gap-3">
+            <Link href="/login">
+              <Button variant="ghost">Sign In</Button>
+            </Link>
+            <Link href="/signup">
+              <Button>Get Started</Button>
+            </Link>
+          </div>
+        </div>
+      </header>
 
           {/* Hero */}
           <section className="container py-20 md:py-32">
@@ -432,7 +433,5 @@ export default function Landing() {
             </div>
           </footer>
         </div>
-      </Show>
-    </>
   );
 }

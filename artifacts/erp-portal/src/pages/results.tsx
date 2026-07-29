@@ -1,141 +1,262 @@
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { useListResults, useListStudents, useListCourses } from "@workspace/api-client-react";
-import { useState } from "react";
+import { getMarks, addMarks, getStudents, getCourses } from "@/lib/firestore";
+import { useAuth } from "@/lib/auth-context";
 import { ProtectedLayout } from "@/components/protected-layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
-import { FileText, Award, TrendingUp, Users } from "lucide-react";
-
-const gradeColor: Record<string, string> = {
-  "A+": "text-emerald-600 font-bold",
-  "A": "text-emerald-500 font-bold",
-  "B+": "text-blue-600 font-semibold",
-  "B": "text-blue-500 font-semibold",
-  "C": "text-amber-600",
-  "D": "text-orange-600",
-  "F": "text-red-600 font-bold",
-};
+import { FileText, Plus } from "lucide-react";
+import { toast } from "sonner";
 
 export default function Results() {
-  const [studentId, setStudentId] = useState<string>("all");
-  const [courseId, setCourseId] = useState<string>("all");
-  const [semester, setSemester] = useState<string>("all");
+  const { user, isAdmin, isFaculty, isStudent } = useAuth();
+  const [marksList, setMarksList] = useState<any[]>([]);
+  const [students, setStudents] = useState<any[]>([]);
+  const [courses, setCourses] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [open, setOpen] = useState(false);
 
-  const { data: studentsData } = useListStudents({});
-  const { data: coursesData } = useListCourses({});
-  const { data: results, isLoading } = useListResults({
-    studentId: studentId !== "all" ? Number(studentId) : undefined,
-    courseId: courseId !== "all" ? Number(courseId) : undefined,
-    semester: semester !== "all" ? Number(semester) : undefined,
+  const [form, setForm] = useState({
+    studentId: "",
+    studentName: "",
+    courseName: "",
+    marks: "",
+    totalMarks: "100",
+    grade: "A",
+    exam: "Final Exam",
   });
 
-  const list = (results as any[]) ?? [];
-  const avgMarks = list.length > 0
-    ? Math.round(list.reduce((s, r) => s + Number(r.marksObtained) / Number(r.totalMarks) * 100, 0) / list.length)
-    : 0;
+  const loadData = async () => {
+    setIsLoading(true);
+    try {
+      if (isStudent) {
+        // Filter marks for logged in student
+        const m = await getMarks();
+        const filtered = m.filter(
+          (item: any) =>
+            item.studentId === user?.uid ||
+            item.studentName?.toLowerCase() === (user?.name || user?.displayName || "").toLowerCase()
+        );
+        setMarksList(filtered);
+      } else {
+        const [m, s, c] = await Promise.all([getMarks(), getStudents(), getCourses()]);
+        setMarksList(m);
+        setStudents(s);
+        setCourses(c);
+      }
+    } catch {
+      setMarksList([]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadData();
+  }, [user?.uid, isStudent]);
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await addMarks({
+        ...form,
+        marks: Number(form.marks),
+        totalMarks: Number(form.totalMarks),
+      });
+      toast.success("Marks added");
+      setOpen(false);
+      loadData();
+    } catch {
+      toast.error("Failed to add marks");
+    }
+  };
 
   return (
     <ProtectedLayout>
-      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
-        <div>
-          <h1 className="text-3xl font-bold">Results</h1>
-          <p className="text-muted-foreground">View and manage exam results and grades</p>
-        </div>
-
-        {/* Stats */}
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Card><CardContent className="pt-6 flex items-center gap-3">
-            <div className="rounded-lg bg-muted p-2 text-blue-500"><FileText className="h-5 w-5" /></div>
-            <div><p className="text-sm text-muted-foreground">Total Records</p><p className="text-2xl font-bold">{list.length}</p></div>
-          </CardContent></Card>
-          <Card><CardContent className="pt-6 flex items-center gap-3">
-            <div className="rounded-lg bg-muted p-2 text-emerald-500"><TrendingUp className="h-5 w-5" /></div>
-            <div><p className="text-sm text-muted-foreground">Avg Score</p><p className="text-2xl font-bold">{avgMarks}%</p></div>
-          </CardContent></Card>
-          <Card><CardContent className="pt-6 flex items-center gap-3">
-            <div className="rounded-lg bg-muted p-2 text-violet-500"><Award className="h-5 w-5" /></div>
-            <div><p className="text-sm text-muted-foreground">Top Grade</p><p className="text-2xl font-bold">{list.find((r) => r.grade === "A+") ? "A+" : list[0]?.grade ?? "—"}</p></div>
-          </CardContent></Card>
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold">
+              {isStudent ? "My Academic Results" : "Academic Results"}
+            </h1>
+            <p className="text-muted-foreground">
+              {isStudent
+                ? "View your exam grades and academic performance"
+                : "View and record student exam grades"}
+            </p>
+          </div>
+          {/* Add Marks button - Only for Admin & Faculty */}
+          {!isStudent && (isAdmin || isFaculty) && (
+            <Button onClick={() => setOpen(true)}>
+              <Plus className="mr-2 h-4 w-4" />
+              Add Marks
+            </Button>
+          )}
         </div>
 
         <Card>
-          <CardHeader><CardTitle className="flex items-center gap-2"><FileText className="h-5 w-5" />Results</CardTitle></CardHeader>
-          <CardContent className="space-y-4">
-            {/* Filters */}
-            <div className="flex flex-wrap gap-3">
-              <Select value={studentId} onValueChange={setStudentId}>
-                <SelectTrigger className="w-48"><SelectValue placeholder="All Students" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Students</SelectItem>
-                  {studentsData?.students?.map((s: any) => (
-                    <SelectItem key={s.id} value={String(s.id)}>{s.user?.name ?? s.rollNumber}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Select value={courseId} onValueChange={setCourseId}>
-                <SelectTrigger className="w-44"><SelectValue placeholder="All Courses" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Courses</SelectItem>
-                  {(coursesData as any[])?.map((c: any) => (
-                    <SelectItem key={c.id} value={String(c.id)}>{c.code}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Select value={semester} onValueChange={setSemester}>
-                <SelectTrigger className="w-36"><SelectValue placeholder="All Semesters" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Semesters</SelectItem>
-                  {[1,2,3,4,5,6,7,8].map((s) => (
-                    <SelectItem key={s} value={String(s)}>Semester {s}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <FileText className="h-5 w-5" />
+              {isStudent ? "Grade Report" : "Grade Book"}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
             <div className="rounded-md border">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Student</TableHead>
-                    <TableHead>Subject</TableHead>
-                    <TableHead>Semester</TableHead>
-                    <TableHead>Marks</TableHead>
-                    <TableHead>Total</TableHead>
-                    <TableHead>%</TableHead>
+                    {!isStudent && <TableHead>Student</TableHead>}
+                    <TableHead>Course</TableHead>
+                    <TableHead>Exam</TableHead>
+                    <TableHead>Marks Obtained</TableHead>
                     <TableHead>Grade</TableHead>
-                    <TableHead>Exam Date</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {isLoading
-                    ? Array.from({ length: 4 }).map((_, i) => (
-                        <TableRow key={i}>{Array.from({ length: 8 }).map((_, j) => (<TableCell key={j}><Skeleton className="h-4 w-16" /></TableCell>))}</TableRow>
-                      ))
-                    : list.length > 0
-                    ? list.map((r: any) => (
-                        <TableRow key={r.id}>
-                          <TableCell className="font-medium">#{r.studentId}</TableCell>
-                          <TableCell>{r.subject}</TableCell>
-                          <TableCell>Sem {r.semester}</TableCell>
-                          <TableCell>{r.marksObtained}</TableCell>
-                          <TableCell>{r.totalMarks}</TableCell>
-                          <TableCell>{Math.round(Number(r.marksObtained) / Number(r.totalMarks) * 100)}%</TableCell>
-                          <TableCell><span className={gradeColor[r.grade] ?? ""}>{r.grade}</span></TableCell>
-                          <TableCell className="text-muted-foreground text-sm">{r.examDate ?? "—"}</TableCell>
-                        </TableRow>
-                      ))
-                    : (
-                        <TableRow>
-                          <TableCell colSpan={8} className="py-8 text-center text-muted-foreground">No results found.</TableCell>
-                        </TableRow>
-                      )}
+                  {isLoading ? (
+                    Array.from({ length: 5 }).map((_, i) => (
+                      <TableRow key={i}>
+                        {Array.from({ length: isStudent ? 4 : 5 }).map((_, j) => (
+                          <TableCell key={j}><Skeleton className="h-4 w-20" /></TableCell>
+                        ))}
+                      </TableRow>
+                    ))
+                  ) : marksList.length > 0 ? (
+                    marksList.map((m) => (
+                      <TableRow key={m.id}>
+                        {!isStudent && (
+                          <TableCell className="font-medium">{m.studentName || `Student #${m.studentId}`}</TableCell>
+                        )}
+                        <TableCell>{m.courseName}</TableCell>
+                        <TableCell>{m.exam}</TableCell>
+                        <TableCell>{m.marks} / {m.totalMarks}</TableCell>
+                        <TableCell>
+                          <span className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
+                            {m.grade}
+                          </span>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  ) : (
+                    <TableRow>
+                      <TableCell colSpan={isStudent ? 4 : 5} className="py-8 text-center text-muted-foreground">
+                        No result records found.
+                      </TableCell>
+                    </TableRow>
+                  )}
                 </TableBody>
               </Table>
             </div>
           </CardContent>
         </Card>
+
+        {/* Add Marks Dialog - Only for Admin & Faculty */}
+        {!isStudent && (isAdmin || isFaculty) && (
+          <Dialog open={open} onOpenChange={setOpen}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Add Exam Marks</DialogTitle>
+              </DialogHeader>
+              <form onSubmit={handleCreate} className="space-y-4">
+                <div>
+                  <label className="text-sm font-medium">Select Student</label>
+                  <Select
+                    value={form.studentId}
+                    onValueChange={(val) => {
+                      const sel = students.find((s) => s.id === val);
+                      setForm({ ...form, studentId: val, studentName: sel?.name || "" });
+                    }}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Choose student" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {students.map((s) => (
+                        <SelectItem key={s.id} value={s.id}>
+                          {s.name} ({s.rollNumber})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <label className="text-sm font-medium">Course</label>
+                  <Select
+                    value={form.courseName}
+                    onValueChange={(val) => setForm({ ...form, courseName: val })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Choose course" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {courses.map((c) => (
+                        <SelectItem key={c.id} value={c.name}>
+                          {c.name} ({c.code})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <label className="text-sm font-medium">Exam Name</label>
+                  <Input
+                    required
+                    value={form.exam}
+                    onChange={(e) => setForm({ ...form, exam: e.target.value })}
+                    placeholder="e.g. Mid-term Exam"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-sm font-medium">Marks Obtained</label>
+                    <Input
+                      type="number"
+                      required
+                      value={form.marks}
+                      onChange={(e) => setForm({ ...form, marks: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium">Total Marks</label>
+                    <Input
+                      type="number"
+                      required
+                      value={form.totalMarks}
+                      onChange={(e) => setForm({ ...form, totalMarks: e.target.value })}
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="text-sm font-medium">Grade</label>
+                  <Select
+                    value={form.grade}
+                    onValueChange={(val) => setForm({ ...form, grade: val })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Grade" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {["A+", "A", "B+", "B", "C", "D", "F"].map((g) => (
+                        <SelectItem key={g} value={g}>
+                          {g}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <Button type="submit" className="w-full">
+                  Save Marks
+                </Button>
+              </form>
+            </DialogContent>
+          </Dialog>
+        )}
       </motion.div>
     </ProtectedLayout>
   );

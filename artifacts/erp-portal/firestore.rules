@@ -1,0 +1,118 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isRole(role) {
+      return isAuthenticated() && getUserData().role == role;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        getUserData().role == 'admin' ||
+        getUserData().role == 'principal' ||
+        getUserData().role == 'hod'
+      );
+    }
+
+    function isFaculty() {
+      return isAuthenticated() && (
+        getUserData().role == 'faculty' ||
+        getUserData().role == 'staff' ||
+        isAdmin()
+      );
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // USERS collection
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow write: if isOwner(userId) || isAdmin();
+    }
+
+    // STUDENTS collection
+    match /students/{studentId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    // FACULTY collection
+    match /faculty/{facultyId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    // ATTENDANCE collection
+    match /attendance/{attendanceId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isFaculty() || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // MARKS collection
+    match /marks/{marksId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isFaculty() || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // LEAVE REQUESTS collection
+    match /leaveRequests/{requestId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated();
+      allow update: if isFaculty() || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // BONAFIDE REQUESTS collection
+    match /bonafideRequests/{requestId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // SUBJECTS collection
+    match /subjects/{subjectId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    // CLASSES collection
+    match /classes/{classId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    // NOTICES collection
+    match /notices/{noticeId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isFaculty() || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // ACTIVITY LOGS collection
+    match /activityLogs/{logId} {
+      allow read: if isAdmin();
+      allow create: if isAuthenticated();
+      allow update, delete: if false; // Audit logs cannot be modified
+    }
+
+    // FEES collection
+    match /fees/{feeId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+  }
+}

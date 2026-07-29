@@ -1,376 +1,229 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { useListStudents, getListStudentsQueryKey, useCreateStudent, useUpdateStudent, useDeleteStudent, useListDepartments, getListDepartmentsQueryKey } from "@workspace/api-client-react";
-import { useQueryClient } from "@tanstack/react-query";
+import { getStudents, addStudent, updateStudent, deleteStudent, getDepartments } from "@/lib/firestore";
 import { ProtectedLayout } from "@/components/protected-layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Plus, Search, Edit, Trash2, GraduationCap } from "lucide-react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
 import { toast } from "sonner";
-
-const studentSchema = z.object({
-  userId: z.coerce.number().min(1, "User ID is required"),
-  rollNumber: z.string().min(1, "Roll number is required"),
-  departmentId: z.coerce.number().min(1, "Department is required"),
-  semester: z.coerce.number().min(1).max(12),
-  guardianName: z.string().optional(),
-  guardianPhone: z.string().optional(),
-  admissionDate: z.string().min(1, "Admission date is required"),
-});
-
-type StudentFormData = z.infer<typeof studentSchema>;
 
 export default function Students() {
   const [search, setSearch] = useState("");
-  const [departmentFilter, setDepartmentFilter] = useState<string>("");
+  const [departmentFilter, setDepartmentFilter] = useState<string>("all");
+  const [students, setStudents] = useState<any[]>([]);
+  const [departments, setDepartments] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [editingStudent, setEditingStudent] = useState<number | null>(null);
-
-  const queryClient = useQueryClient();
-
-  const { data: studentData, isLoading } = useListStudents(
-    { search, departmentId: departmentFilter ? Number(departmentFilter) : undefined },
-    { query: { queryKey: getListStudentsQueryKey({ search, departmentId: departmentFilter ? Number(departmentFilter) : undefined }) } }
-  );
-
-  const { data: departments } = useListDepartments(undefined, { query: { queryKey: getListDepartmentsQueryKey() } });
-
-  const createMutation = useCreateStudent({
-    mutation: {
-      onSuccess: () => {
-        toast.success("Student created successfully");
-        queryClient.invalidateQueries({ queryKey: getListStudentsQueryKey({}) });
-        setDialogOpen(false);
-        form.reset();
-      },
-      onError: () => {
-        toast.error("Failed to create student");
-      },
-    },
+  
+  const [form, setForm] = useState({
+    name: "",
+    email: "",
+    rollNumber: "",
+    department: "",
+    semester: "1",
+    guardianName: "",
+    guardianPhone: "",
   });
 
-  const updateMutation = useUpdateStudent({
-    mutation: {
-      onSuccess: () => {
-        toast.success("Student updated successfully");
-        queryClient.invalidateQueries({ queryKey: getListStudentsQueryKey({}) });
-        setDialogOpen(false);
-        setEditingStudent(null);
-        form.reset();
-      },
-      onError: () => {
-        toast.error("Failed to update student");
-      },
-    },
-  });
-
-  const deleteMutation = useDeleteStudent({
-    mutation: {
-      onSuccess: () => {
-        toast.success("Student deleted successfully");
-        queryClient.invalidateQueries({ queryKey: getListStudentsQueryKey({}) });
-      },
-      onError: () => {
-        toast.error("Failed to delete student");
-      },
-    },
-  });
-
-  const form = useForm<StudentFormData>({
-    resolver: zodResolver(studentSchema),
-    defaultValues: {
-      userId: 0,
-      rollNumber: "",
-      departmentId: 0,
-      semester: 1,
-      guardianName: "",
-      guardianPhone: "",
-      admissionDate: new Date().toISOString().split("T")[0],
-    },
-  });
-
-  const onSubmit = (data: StudentFormData) => {
-    if (editingStudent) {
-      updateMutation.mutate({ id: editingStudent, data });
-    } else {
-      createMutation.mutate({ data });
+  const loadData = async () => {
+    setIsLoading(true);
+    try {
+      const [studentList, deptList] = await Promise.all([
+        getStudents(),
+        getDepartments(),
+      ]);
+      setStudents(studentList);
+      setDepartments(deptList);
+    } catch {
+      toast.error("Failed to load students");
+    } finally {
+      setIsLoading(false);
     }
   };
 
-  const handleEdit = (student: any) => {
-    setEditingStudent(student.id);
-    form.reset({
-      userId: student.userId,
-      rollNumber: student.rollNumber,
-      departmentId: student.departmentId,
-      semester: student.semester,
-      guardianName: student.guardianName || "",
-      guardianPhone: student.guardianPhone || "",
-      admissionDate: student.admissionDate?.split("T")[0] || new Date().toISOString().split("T")[0],
-    });
-    setDialogOpen(true);
-  };
+  useEffect(() => {
+    loadData();
+  }, []);
 
-  const handleDelete = (id: number) => {
-    if (confirm("Are you sure you want to delete this student?")) {
-      deleteMutation.mutate({ id });
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await addStudent({
+        ...form,
+        semester: Number(form.semester),
+        admissionDate: new Date().toISOString().split("T")[0],
+      });
+      toast.success("Student added successfully");
+      setDialogOpen(false);
+      setForm({ name: "", email: "", rollNumber: "", department: "", semester: "1", guardianName: "", guardianPhone: "" });
+      loadData();
+    } catch {
+      toast.error("Failed to add student");
     }
   };
+
+  const handleDelete = async (id: string) => {
+    if (!confirm("Are you sure you want to delete this student?")) return;
+    try {
+      await deleteStudent(id);
+      toast.success("Student deleted");
+      loadData();
+    } catch {
+      toast.error("Failed to delete student");
+    }
+  };
+
+  const filteredStudents = students.filter((s) => {
+    const matchesSearch =
+      (s.name ?? "").toLowerCase().includes(search.toLowerCase()) ||
+      (s.rollNumber ?? "").toLowerCase().includes(search.toLowerCase());
+    const matchesDept = departmentFilter === "all" || s.department === departmentFilter;
+    return matchesSearch && matchesDept;
+  });
 
   return (
     <ProtectedLayout>
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="space-y-6"
-      >
-        <div className="flex items-center justify-between">
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">Students</h1>
-            <p className="text-muted-foreground">Manage student records and enrollment</p>
+            <h1 className="text-3xl font-bold">Students</h1>
+            <p className="text-muted-foreground">Manage student enrollment and records</p>
           </div>
-          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-            <DialogTrigger asChild>
-              <Button onClick={() => { setEditingStudent(null); form.reset(); }}>
-                <Plus className="mr-2 h-4 w-4" />
-                Add Student
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-2xl">
-              <DialogHeader>
-                <DialogTitle>{editingStudent ? "Edit Student" : "Add New Student"}</DialogTitle>
-                <DialogDescription>
-                  {editingStudent ? "Update student information" : "Enter student details to add a new record"}
-                </DialogDescription>
-              </DialogHeader>
-              <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <FormField
-                      control={form.control}
-                      name="userId"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>User ID</FormLabel>
-                          <FormControl>
-                            <Input type="number" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="rollNumber"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Roll Number</FormLabel>
-                          <FormControl>
-                            <Input {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="departmentId"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Department</FormLabel>
-                          <Select onValueChange={field.onChange} value={field.value?.toString()}>
-                            <FormControl>
-                              <SelectTrigger>
-                                <SelectValue placeholder="Select department" />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              {departments?.map((dept) => (
-                                <SelectItem key={dept.id} value={dept.id.toString()}>
-                                  {dept.name}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="semester"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Semester</FormLabel>
-                          <FormControl>
-                            <Input type="number" min="1" max="12" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="admissionDate"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Admission Date</FormLabel>
-                          <FormControl>
-                            <Input type="date" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="guardianName"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Guardian Name</FormLabel>
-                          <FormControl>
-                            <Input {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="guardianPhone"
-                      render={({ field }) => (
-                        <FormItem className="sm:col-span-2">
-                          <FormLabel>Guardian Phone</FormLabel>
-                          <FormControl>
-                            <Input {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-                  <DialogFooter>
-                    <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending}>
-                      {editingStudent ? "Update" : "Create"}
-                    </Button>
-                  </DialogFooter>
-                </form>
-              </Form>
-            </DialogContent>
-          </Dialog>
+          <Button onClick={() => setDialogOpen(true)}>
+            <Plus className="mr-2 h-4 w-4" />
+            Add Student
+          </Button>
         </div>
 
+        {/* Filters */}
         <Card>
           <CardHeader>
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <CardTitle className="flex items-center gap-2">
-                <GraduationCap className="h-5 w-5" />
-                All Students
-                {studentData && (
-                  <Badge variant="secondary">{studentData.total}</Badge>
-                )}
-              </CardTitle>
-              <div className="flex gap-2">
-                <div className="relative flex-1 sm:w-64">
-                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    placeholder="Search students..."
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    className="pl-9"
-                  />
-                </div>
-                <Select value={departmentFilter} onValueChange={setDepartmentFilter}>
-                  <SelectTrigger className="w-[180px]">
-                    <SelectValue placeholder="All Departments" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="">All Departments</SelectItem>
-                    {departments?.map((dept) => (
-                      <SelectItem key={dept.id} value={dept.id.toString()}>
-                        {dept.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <GraduationCap className="h-5 w-5" />
+              Student Directory
+            </CardTitle>
           </CardHeader>
-          <CardContent>
-            {isLoading ? (
-              <div className="space-y-3">
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <Skeleton key={i} className="h-16 w-full" />
-                ))}
+          <CardContent className="space-y-4">
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  placeholder="Search by name or roll number…"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="pl-9"
+                />
               </div>
-            ) : (
+              <Select value={departmentFilter} onValueChange={setDepartmentFilter}>
+                <SelectTrigger className="w-full sm:w-48">
+                  <SelectValue placeholder="All Departments" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Departments</SelectItem>
+                  {departments.map((d) => (
+                    <SelectItem key={d.id} value={d.name}>{d.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="rounded-md border">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Roll Number</TableHead>
+                    <TableHead>Roll No</TableHead>
                     <TableHead>Name</TableHead>
                     <TableHead>Department</TableHead>
                     <TableHead>Semester</TableHead>
-                    <TableHead>Admission Date</TableHead>
+                    <TableHead>Guardian</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {studentData && studentData.students.length > 0 ? (
-                    studentData.students.map((student) => (
-                      <TableRow key={student.id}>
-                        <TableCell className="font-medium">{student.rollNumber}</TableCell>
-                        <TableCell>{student.user?.name || "N/A"}</TableCell>
-                        <TableCell>{student.department?.name || "N/A"}</TableCell>
-                        <TableCell>{student.semester}</TableCell>
-                        <TableCell>
-                          {student.admissionDate
-                            ? new Date(student.admissionDate).toLocaleDateString()
-                            : "N/A"}
-                        </TableCell>
+                  {isLoading ? (
+                    Array.from({ length: 5 }).map((_, i) => (
+                      <TableRow key={i}>
+                        {Array.from({ length: 6 }).map((_, j) => (
+                          <TableCell key={j}><Skeleton className="h-4 w-20" /></TableCell>
+                        ))}
+                      </TableRow>
+                    ))
+                  ) : filteredStudents.length > 0 ? (
+                    filteredStudents.map((s) => (
+                      <TableRow key={s.id}>
+                        <TableCell className="font-medium">{s.rollNumber}</TableCell>
+                        <TableCell>{s.name || "N/A"}</TableCell>
+                        <TableCell>{s.department || "—"}</TableCell>
+                        <TableCell>Sem {s.semester}</TableCell>
+                        <TableCell>{s.guardianName || "—"}</TableCell>
                         <TableCell className="text-right">
-                          <div className="flex justify-end gap-2">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => handleEdit(student)}
-                            >
-                              <Edit className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => handleDelete(student.id)}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </div>
+                          <Button variant="ghost" size="icon" onClick={() => handleDelete(s.id)}>
+                            <Trash2 className="h-4 w-4 text-destructive" />
+                          </Button>
                         </TableCell>
                       </TableRow>
                     ))
                   ) : (
                     <TableRow>
-                      <TableCell colSpan={6} className="text-center text-muted-foreground">
-                        No students found
+                      <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
+                        No students found.
                       </TableCell>
                     </TableRow>
                   )}
                 </TableBody>
               </Table>
-            )}
+            </div>
           </CardContent>
         </Card>
+
+        {/* Add Student Dialog */}
+        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Add New Student</DialogTitle>
+            </DialogHeader>
+            <form onSubmit={handleCreate} className="space-y-4 py-2">
+              <div>
+                <label className="text-sm font-medium">Full Name</label>
+                <Input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="John Smith" />
+              </div>
+              <div>
+                <label className="text-sm font-medium">Email Address</label>
+                <Input type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="student@edu.com" />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-sm font-medium">Roll Number</label>
+                  <Input required value={form.rollNumber} onChange={(e) => setForm({ ...form, rollNumber: e.target.value })} placeholder="CS-2024-001" />
+                </div>
+                <div>
+                  <label className="text-sm font-medium">Semester</label>
+                  <Input type="number" min={1} max={12} required value={form.semester} onChange={(e) => setForm({ ...form, semester: e.target.value })} />
+                </div>
+              </div>
+              <div>
+                <label className="text-sm font-medium">Department</label>
+                <Input value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} placeholder="Computer Science" />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-sm font-medium">Guardian Name</label>
+                  <Input value={form.guardianName} onChange={(e) => setForm({ ...form, guardianName: e.target.value })} />
+                </div>
+                <div>
+                  <label className="text-sm font-medium">Guardian Phone</label>
+                  <Input value={form.guardianPhone} onChange={(e) => setForm({ ...form, guardianPhone: e.target.value })} />
+                </div>
+              </div>
+              <Button type="submit" className="w-full">Save Student</Button>
+            </form>
+          </DialogContent>
+        </Dialog>
       </motion.div>
     </ProtectedLayout>
   );
